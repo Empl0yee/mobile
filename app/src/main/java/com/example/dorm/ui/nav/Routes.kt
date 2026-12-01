@@ -9,6 +9,9 @@ object Routes {
     const val WAITING = "waiting"
     const val HOME = "home"
     const val PROFILE = "profile"
+    const val GUIDE = "guide"
+    const val LAUNDRY = "laundry"
+    const val NOTICES = "notices"
 }
 
 fun startRoute(p: UserProfile): String = when {

@@ -81,7 +81,6 @@ class DormRepository(
         } catch (e: RoomHasBookingException) {
             BookResult.RoomAlreadyBooked
         } catch (e: IOException) {
-            // offline: keep it on the phone, WorkManager sends it later
             local.saveBooking(Booking(dorm, date, time, room, synced = false))
             BookResult.BookedOffline
         }
@@ -144,7 +143,5 @@ class DormRepository(
             local.setGuide(list)
         }
     }
-
-    suspend fun setNotif(v: String) = local.setNotif(v)
     suspend fun resetAll() = local.clearAll()
 }

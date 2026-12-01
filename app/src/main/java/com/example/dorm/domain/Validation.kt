@@ -1,4 +1,4 @@
-package com.example.dorm.data.domain
+package com.example.dorm.domain
 
 object Validation {
     private val roomRegex = Regex("^[0-9]{1,4}[A-Za-z]?$")

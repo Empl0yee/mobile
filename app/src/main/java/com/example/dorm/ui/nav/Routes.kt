@@ -1,7 +1,7 @@
 package com.example.dorm.ui.nav
 
-import com.example.dorm.data.user.RegStatus
-import com.example.dorm.data.user.UserProfile
+import com.example.dorm.data.RegStatus
+import com.example.dorm.data.UserProfile
 
 object Routes {
     const val DORM = "dorm"
@@ -9,6 +9,9 @@ object Routes {
     const val WAITING = "waiting"
     const val HOME = "home"
     const val PROFILE = "profile"
+    const val LAUNDRY = "laundry"
+    const val NOTICES = "notices"
+    const val GUIDE = "guide"
 }
 
 fun startRoute(p: UserProfile): String = when {

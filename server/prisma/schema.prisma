@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+
+  @@map("user_role")
+}
+
+enum RoomType {
+  SINGLE
+  DOUBLE
+
+  @@map("room_type")
+}
+
+model Dormitory {
+  id                Int              @id @default(autoincrement())
+  name              String           @unique
+  slotDurationHours Int              @default(4) @map("slot_duration_hours")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  rooms             Room[]
+  laundryMachines   LaundryMachine[]
+
+  @@map("dormitories")
+}
+
+model LaundryMachine {
+  id           Int           @id @default(autoincrement())
+  name         String
+  machineNumber String       @map("machine_number")
+  isWorking    Boolean       @default(true) @map("is_working")
+  dormitoryId  Int           @map("dormitory_id")
+  dormitory    Dormitory     @relation(fields: [dormitoryId], references: [id], onDelete: Cascade)
+  slots        LaundrySlot[]
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@unique([dormitoryId, machineNumber])
+  @@index([dormitoryId, isWorking])
+  @@map("laundry_machines")
+}
+
+model Room {
+  id           Int        @id @default(autoincrement())
+  number       String
+  type         RoomType
+  dormitoryId  Int        @map("dormitory_id")
+  dormitory    Dormitory  @relation(fields: [dormitoryId], references: [id], onDelete: Cascade)
+  users        User[]
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  @@unique([dormitoryId, number])
+  @@index([dormitoryId, type])
+  @@map("rooms")
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  email        String       @unique
+  passwordHash String       @map("password_hash")
+  name         String
+  role         UserRole     @default(USER)
+  roomId       Int?         @map("room_id")
+  room         Room?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  laundrySlots LaundrySlot[]
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@index([roomId])
+  @@map("users")
+}
+
+model LaundrySlot {
+  id        Int            @id @default(autoincrement())
+  startsAt  DateTime       @map("starts_at")
+  endsAt    DateTime       @map("ends_at")
+  machineId Int            @map("machine_id")
+  machine   LaundryMachine @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  userId    Int?           @map("user_id")
+  user      User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  @@unique([machineId, startsAt])
+  @@index([startsAt, endsAt])
+  @@index([userId, startsAt])
+  @@map("laundry_slots")
+}

@@ -303,16 +303,13 @@ fun GuideScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
 
-                            // Step photographs
                             StepIllustration(step.id)
 
-                            // Step description
                             Text(
                                 text = step.description,
                                 style = MaterialTheme.typography.bodyMedium
                             )
 
-                            // Additional actions
                             when (step.id) {
 
                                 2 -> {
@@ -372,7 +369,6 @@ fun GuideScreen(
                                 }
                             }
 
-                            // Complete step button
                             Button(
                                 onClick = {
                                     onToggle(step.id)
@@ -403,7 +399,6 @@ fun GuideScreen(
                 }
             }
 
-            // Final message
             if (completed.size == GUIDE_STEP_COUNT) {
                 Text(
                     tr(
@@ -501,7 +496,6 @@ private fun StepIllustration(id: Int) {
     }
 }
 
-// Photograph component
 @Composable
 private fun GuideImage(
     imageId: Int,

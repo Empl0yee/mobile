@@ -1,11 +1,18 @@
 package com.example.dorm.ui.common
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import com.example.dorm.R
+import com.example.dorm.ui.theme.UniversityRed
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,13 +35,14 @@ fun CompactHeader(
     action: @Composable RowScope.() -> Unit = {}
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary
+        color = UniversityRed,
+        contentColor = Color.White
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(60.dp)
+                .statusBarsPadding()
+                .height(76.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -58,29 +66,62 @@ fun CompactHeader(
                 onClick = onBack,
                 modifier = Modifier.heightIn(min = 48.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary)
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .8f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
             ) {
                 Text(tr("Back", "Wstecz"))
             }
+            Spacer(Modifier.width(10.dp))
+            Image(
+                painter = painterResource(R.drawable.tul_header_logo),
+                contentDescription = "Politechnika Łódzka",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.width(54.dp).height(64.dp)
+            )
         }
     }
 }
 
 @Composable
 fun LanguagePicker(language: String, onLanguage: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        listOf("en" to "English", "pl" to "Polski").forEach { (code, label) ->
-            if (language == code) Button(onClick = { onLanguage(code) }, modifier = Modifier.weight(1f)) {
-                Text(label)
-            }
-            else OutlinedButton(onClick = { onLanguage(code) }, modifier = Modifier.weight(1f)) {
-                Text(label)
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.heightIn(min = 40.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_language),
+                contentDescription = tr("Language", "Język"),
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(7.dp))
+            Text(if (language == "pl") "Polski" else "English", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.width(6.dp))
+            SmallChevron(expanded)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            listOf("en" to "English", "pl" to "Polski").forEach { (code, label) ->
+                DropdownMenuItem(
+                    text = { Text(label, fontWeight = if (code == language) FontWeight.SemiBold else FontWeight.Normal) },
+                    onClick = { expanded = false; onLanguage(code) },
+                    trailingIcon = { if (code == language) Text("✓", color = MaterialTheme.colorScheme.primary) }
+                )
             }
         }
+    }
+}
+
+@Composable
+fun SmallChevron(up: Boolean = false) {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(14.dp)) {
+        val left = Offset(size.width * .20f, size.height * if (up) .65f else .35f)
+        val middle = Offset(size.width * .50f, size.height * if (up) .35f else .65f)
+        val right = Offset(size.width * .80f, left.y)
+        drawLine(color, left, middle, strokeWidth = 1.6.dp.toPx())
+        drawLine(color, middle, right, strokeWidth = 1.6.dp.toPx())
     }
 }
 
@@ -89,8 +130,8 @@ fun Avatar(name: String, small: Boolean = false) {
     val initials = name.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase()
     Surface(
         shape = CircleShape,
-        color = if (small) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-        contentColor = if (small) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
+        color = if (small) Color.White else MaterialTheme.colorScheme.primary,
+        contentColor = if (small) UniversityRed else MaterialTheme.colorScheme.onPrimary,
         modifier = Modifier.size(if (small) 40.dp else 80.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -105,66 +146,56 @@ fun Avatar(name: String, small: Boolean = false) {
 
 @Composable
 fun NavGlyph(route: String, modifier: Modifier = Modifier) {
-    val color = LocalContentColor.current
-    Canvas(modifier.size(24.dp)) {
-        val u = size.width / 24f
-        fun line(x: Float, y: Float, a: Float, b: Float) = drawLine(
-            color,
-            Offset(x*u, y*u),
-            Offset(a*u, b*u),
-            strokeWidth=1.8f*u
-        )
-        fun rect(x: Float, y: Float, w: Float, h: Float) = drawRect(
-            color,
-            Offset(x*u, y*u),
-            Size(w*u, h*u),
-            style=Stroke(1.7f*u)
-        )
-        fun circle(x: Float, y: Float, r: Float) = drawCircle(
-            color,
-            r*u,
-            Offset(x*u, y*u),
-            style=Stroke(1.7f*u)
-        )
-        when (route) {
-            "home" -> {
-                line(2f, 11f, 12f, 3f)
-                line(12f, 3f, 22f, 11f)
-                rect(5f, 11f, 14f, 10f)
-                rect(10f, 15f, 4f, 6f)
-            }
-            "laundry" -> {
-                rect(4f, 2f, 16f, 20f)
-                circle(12f, 13f, 5f)
-                line(6f, 5f, 18f, 5f)
-            }
-            "notices" -> {
-                line(5f, 17f, 19f, 17f)
-                line(5f, 17f, 7f, 13f)
-                line(19f, 17f, 17f, 13f)
-                line(7f, 13f, 7f, 8f)
-                line(17f, 13f, 17f, 8f)
-                line(7f, 8f, 9f, 5f)
-                line(9f, 5f, 15f, 5f)
-                line(15f, 5f, 17f, 8f)
-                line(12f, 3f, 12f, 5f)
-                line(10f, 20f, 14f, 20f)
-            }
-            "guide" -> {
-                rect(5f, 4f, 14f, 18f)
-                rect(9f, 2f, 6f, 4f)
-                line(8f, 12f, 11f, 15f)
-                line(11f, 15f, 16f, 9f)
-            }
-            else -> {
-                circle(12f, 7f, 4f)
-                line(4f, 21f, 4f, 17f)
-                line(4f, 17f, 8f, 14f)
-                line(8f, 14f, 16f, 14f)
-                line(16f, 14f, 20f, 17f)
-                line(20f, 17f, 20f, 21f)
-                line(20f, 21f, 4f, 21f)
-            }
+    val resource = when (route) {
+        "home" -> R.drawable.ic_nav_home
+        "laundry" -> R.drawable.ic_nav_laundry
+        "notices" -> R.drawable.ic_nav_notices
+        else -> R.drawable.ic_nav_profile
+    }
+    Icon(painterResource(resource), contentDescription = null, modifier = modifier.size(24.dp))
+}
+
+@Composable
+fun AdminNavGlyph(route: String, modifier: Modifier = Modifier) {
+    val resource = when (route) {
+        "rooms" -> R.drawable.ic_admin_rooms
+        "machines" -> R.drawable.ic_admin_laundry
+        "users" -> R.drawable.ic_admin_users
+        else -> R.drawable.ic_admin_dashboard
+    }
+    Icon(painterResource(resource), contentDescription = null, modifier = modifier.size(24.dp))
+}
+
+/** Rotate at least once on a manual refresh and keep spinning until loading finishes. */
+@Composable
+fun HeaderRefresh(
+    enabled: Boolean = true,
+    refreshing: Boolean = false,
+    onClick: () -> Unit
+) {
+    var request by remember { mutableIntStateOf(0) }
+    val angle = remember { Animatable(0f) }
+    val stillRefreshing by rememberUpdatedState(refreshing)
+    LaunchedEffect(request) {
+        if (request != 0) {
+            do {
+                angle.snapTo(0f)
+                angle.animateTo(-360f, animationSpec = tween(650, easing = LinearEasing))
+            } while (stillRefreshing)
+            angle.snapTo(0f)
         }
+    }
+    IconButton(
+        onClick = {
+            request++
+            onClick()
+        },
+        enabled = enabled
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_refresh),
+            contentDescription = tr("Refresh", "Odśwież"),
+            modifier = Modifier.size(24.dp).rotate(angle.value)
+        )
     }
 }

@@ -38,6 +38,11 @@ export class UsersService {
 
   async updateRole(id: number, dto: UpdateUserRoleDto, admin: AdminContext) {
     assertRoot(admin);
+    if (id === admin.userId && dto.role !== UserRole.ROOT_ADMIN) {
+        throw new ForbiddenException(
+            'Root administrator cannot remove own root role'
+        );
+    }
     const user = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
     if (!user) {
       throw new NotFoundException('User was not found');

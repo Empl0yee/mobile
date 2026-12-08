@@ -9,7 +9,8 @@ datasource db {
 
 enum UserRole {
   USER
-  ADMIN
+  DORMITORY_ADMIN
+  ROOT_ADMIN
 
   @@map("user_role")
 }
@@ -29,6 +30,8 @@ model Dormitory {
   updatedAt         DateTime         @updatedAt @map("updated_at")
   rooms             Room[]
   laundryMachines   LaundryMachine[]
+
+  admins User[] @relation("DormitoryAdmins")
 
   @@map("dormitories")
 }
@@ -73,10 +76,17 @@ model User {
   roomId       Int?         @map("room_id")
   room         Room?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
   laundrySlots LaundrySlot[]
+
+  @@index([roomId])
+
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  @@index([roomId])
+  managedDormitoryId Int?        @map("managed_dormitory_id")
+  managedDormitory   Dormitory?  @relation("DormitoryAdmins", fields: [managedDormitoryId], references: [id], onDelete: SetNull)
+
+  @@index([managedDormitoryId])
+
   @@map("users")
 }
 

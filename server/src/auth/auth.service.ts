@@ -17,25 +17,28 @@ export class AuthService {
 
   async register(dto: RegisterDto) {
     const email = dto.email.toLowerCase();
-    const existingUser = await this.prisma.user.findFirst({ where: { email } });
-    console.log('Existing user:', existingUser); 
-    
+    const existingUser = await this.prisma.user.findUnique({ where: { email } });
     if (existingUser) {
       throw new ConflictException('Email is already registered');
     }
 
-    // const room = await this.prisma.room.findUnique({
-    //   where: { id: dto.roomId },
-    //   include: { users: { select: { id: true } } },
-    // });
-    // if (!room) {
-    //   throw new NotFoundException('Room was not found');
-    // }
+    const room = await this.prisma.room.findUnique({
+      where: {
+        dormitoryId_number: {
+          dormitoryId: dto.dormitoryId,
+          number: dto.roomNumber.trim(),
+        },
+      },
+      select: { id: true, type: true, users: { select: { id: true } } },
+    });
+    if (!room) {
+      throw new NotFoundException('Room was not found in this dormitory');
+    }
 
-    // const capacity = room.type === RoomType.SINGLE ? 1 : 2;
-    // if (room.users.length >= capacity) {
-    //   throw new ConflictException('Room is already at capacity');
-    // }
+    const capacity = room.type === RoomType.SINGLE ? 1 : 2;
+    if (room.users.length >= capacity) {
+      throw new ConflictException('Room is already at capacity');
+    }
 
     const user = await this.prisma.user.create({
       data: {
@@ -43,8 +46,17 @@ export class AuthService {
         name: dto.name,
         passwordHash: await hash(dto.password, 12),
         role: UserRole.USER,
+        roomId: room.id,
       },
-      select: { id: true, email: true, name: true, role: true, roomId: true, createdAt: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        roomId: true,
+        managedDormitoryId: true,
+        createdAt: true,
+      },
     });
 
     return { user, accessToken: await this.createAccessToken(user.id, user.email) };
@@ -63,6 +75,7 @@ export class AuthService {
         name: user.name,
         role: user.role,
         roomId: user.roomId,
+        managedDormitoryId: user.managedDormitoryId,
       },
       accessToken: await this.createAccessToken(user.id, user.email),
     };
@@ -77,6 +90,7 @@ export class AuthService {
         name: true,
         role: true,
         roomId: true,
+        managedDormitoryId: true,
         createdAt: true,
         room: {
           select: {
@@ -86,6 +100,7 @@ export class AuthService {
             dormitory: { select: { id: true, name: true } },
           },
         },
+        managedDormitory: { select: { id: true, name: true } },
       },
     });
     if (!user || user.email !== email) {

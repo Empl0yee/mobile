@@ -1,5 +1,6 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsEmail, IsInt, IsString, Min, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({ example: 'student@example.com' })
@@ -15,9 +16,14 @@ export class RegisterDto {
   @MinLength(8)
   password!: string;
 
-  @ApiPropertyOptional({ example: 1 })
-  @IsOptional()
+  @ApiProperty({ example: 1 })
+  @Type(() => Number)
   @IsInt()
   @Min(1)
-  roomId!: number;
+  dormitoryId!: number;
+
+  @ApiProperty({ example: '101' })
+  @IsString()
+  @MinLength(1)
+  roomNumber!: string;
 }

@@ -1,5 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { AdminContext } from '../common/admin-scope.js';
+import { CurrentAdmin } from '../common/decorators/current-admin.decorator.js';
 import { AdminGuard } from '../common/guards/admin.guard.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { DormitoryFilterDto } from '../common/dto/dormitory-filter.dto.js';
@@ -30,29 +32,37 @@ export class LaundryMachinesController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
   @ApiCreatedResponse({ description: 'Laundry machine created' })
-  create(@Body() dto: CreateLaundryMachineDto) {
-    return this.laundryMachinesService.create(dto);
+  create(@Body() dto: CreateLaundryMachineDto, @CurrentAdmin() admin: AdminContext) {
+    return this.laundryMachinesService.create(dto, admin);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateLaundryMachineDto) {
-    return this.laundryMachinesService.update(id, dto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateLaundryMachineDto,
+    @CurrentAdmin() admin: AdminContext,
+  ) {
+    return this.laundryMachinesService.update(id, dto, admin);
   }
 
   @Patch(':id/status')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Mark a laundry machine as working or not working' })
-  updateStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateMachineStatusDto) {
-    return this.laundryMachinesService.updateStatus(id, dto.isWorking);
+  updateStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateMachineStatusDto,
+    @CurrentAdmin() admin: AdminContext,
+  ) {
+    return this.laundryMachinesService.updateStatus(id, dto.isWorking, admin);
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.laundryMachinesService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number, @CurrentAdmin() admin: AdminContext) {
+    return this.laundryMachinesService.remove(id, admin);
   }
 }

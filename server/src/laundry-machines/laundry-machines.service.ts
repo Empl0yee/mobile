@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { assertDormitoryAccess, type AdminContext } from '../common/admin-scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateLaundryMachineDto } from './dto/create-laundry-machine.dto.js';
 import { UpdateLaundryMachineDto } from './dto/update-laundry-machine.dto.js';
@@ -26,7 +27,8 @@ export class LaundryMachinesService {
     return machine;
   }
 
-  async create(dto: CreateLaundryMachineDto) {
+  async create(dto: CreateLaundryMachineDto, admin: AdminContext) {
+    assertDormitoryAccess(admin, dto.dormitoryId);
     const dormitory = await this.prisma.dormitory.findUnique({ where: { id: dto.dormitoryId } });
     if (!dormitory) {
       throw new NotFoundException('Dormitory was not found');
@@ -34,9 +36,11 @@ export class LaundryMachinesService {
     return this.prisma.laundryMachine.create({ data: dto });
   }
 
-  async update(id: number, dto: UpdateLaundryMachineDto) {
-    await this.findOne(id);
+  async update(id: number, dto: UpdateLaundryMachineDto, admin: AdminContext) {
+    const machine = await this.findOne(id);
+    assertDormitoryAccess(admin, machine.dormitoryId);
     if (dto.dormitoryId !== undefined) {
+      assertDormitoryAccess(admin, dto.dormitoryId);
       const dormitory = await this.prisma.dormitory.findUnique({ where: { id: dto.dormitoryId } });
       if (!dormitory) {
         throw new NotFoundException('Dormitory was not found');
@@ -45,13 +49,15 @@ export class LaundryMachinesService {
     return this.prisma.laundryMachine.update({ where: { id }, data: dto });
   }
 
-  async updateStatus(id: number, isWorking: boolean) {
-    await this.findOne(id);
+  async updateStatus(id: number, isWorking: boolean, admin: AdminContext) {
+    const machine = await this.findOne(id);
+    assertDormitoryAccess(admin, machine.dormitoryId);
     return this.prisma.laundryMachine.update({ where: { id }, data: { isWorking } });
   }
 
-  async remove(id: number) {
-    await this.findOne(id);
+  async remove(id: number, admin: AdminContext) {
+    const machine = await this.findOne(id);
+    assertDormitoryAccess(admin, machine.dormitoryId);
     return this.prisma.laundryMachine.delete({ where: { id } });
   }
 }

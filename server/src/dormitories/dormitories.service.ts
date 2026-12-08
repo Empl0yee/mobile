@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { assertDormitoryAccess, assertRoot, type AdminContext } from '../common/admin-scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateDormitoryDto } from './dto/create-dormitory.dto.js';
 import { UpdateDormitoryDto } from './dto/update-dormitory.dto.js';
@@ -25,12 +26,14 @@ export class DormitoriesService {
     return dormitory;
   }
 
-  create(dto: CreateDormitoryDto) {
+  create(dto: CreateDormitoryDto, admin: AdminContext) {
+    assertRoot(admin);
     this.validateSlotDuration(dto.slotDurationHours);
     return this.prisma.dormitory.create({ data: dto });
   }
 
-  async update(id: number, dto: UpdateDormitoryDto) {
+  async update(id: number, dto: UpdateDormitoryDto, admin: AdminContext) {
+    assertDormitoryAccess(admin, id);
     const existing = await this.findOne(id);
     if (dto.slotDurationHours !== undefined) {
       this.validateSlotDuration(dto.slotDurationHours);
@@ -53,7 +56,8 @@ export class DormitoriesService {
     return this.prisma.dormitory.update({ where: { id }, data: dto });
   }
 
-  async remove(id: number) {
+  async remove(id: number, admin: AdminContext) {
+    assertRoot(admin);
     await this.findOne(id);
     return this.prisma.dormitory.delete({ where: { id } });
   }
